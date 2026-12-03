@@ -13,16 +13,12 @@
     "@heatbrothers/shared": "workspace:*",
     "deck.gl": "^9.3.2",
     "maplibre-gl": "^5.24.0",
-    "pako": "^2.1.0",
-    "papaparse": "^5.5.3",
     "react": "^19.2.6",
     "react-datepicker": "^9.1.0",
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.15.1"
   },
   "devDependencies": {
-    "@types/pako": "^2.0.4",
-    "@types/papaparse": "^5.5.2",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
