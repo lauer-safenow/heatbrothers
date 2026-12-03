@@ -10,7 +10,6 @@ import { featureRequestsRouter } from "./routes/feature-requests.js";
 import { hotspotsRouter } from "./routes/hotspots.js";
 import { newsRouter } from "./routes/news.js";
 import { savedViewsRouter } from "./routes/saved-views.js";
-import { beaconBoyRouter } from "./routes/beacon-boy.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { quizRouter } from "./routes/quiz.js";
 import { startCronSync } from "./sync/cron.js";
@@ -42,7 +41,6 @@ app.use("/api", featureRequestsRouter);
 app.use("/api", hotspotsRouter);
 app.use("/api", newsRouter);
 app.use("/api", savedViewsRouter);
-app.use("/api", beaconBoyRouter);
 app.use("/api", dashboardRouter);
 app.use("/api", quizRouter);
 

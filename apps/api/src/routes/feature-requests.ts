@@ -1,7 +1,16 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { sqlite } from "@heatbrothers/db";
 
 export const featureRequestsRouter = Router();
+
+// Only these users may mark requests as done. Identity comes from the
+// `remote-email` header set by the auth proxy in front of the app.
+const RESOLVER_EMAILS = new Set(["lauer@safenow.de"]);
+
+function canResolve(req: Request): boolean {
+  const email = req.headers["remote-email"];
+  return typeof email === "string" && RESOLVER_EMAILS.has(email.trim().toLowerCase());
+}
 
 interface FeatureRequestRow {
   id: number;
@@ -9,12 +18,15 @@ interface FeatureRequestRow {
   description: string;
   upvotes: number;
   created_at: number;
+  resolved_at: number | null;
+  resolution_comment: string | null;
 }
 
+// Open requests first (most upvoted on top), then done ones (most recently resolved on top).
 const listStmt = sqlite.prepare<[], FeatureRequestRow>(
-  `SELECT id, requestor, description, upvotes, created_at
+  `SELECT id, requestor, description, upvotes, created_at, resolved_at, resolution_comment
    FROM feature_requests
-   ORDER BY upvotes DESC, created_at DESC`,
+   ORDER BY resolved_at IS NOT NULL, resolved_at DESC, upvotes DESC, created_at DESC`,
 );
 
 const insertStmt = sqlite.prepare(
@@ -29,8 +41,20 @@ const unvoteStmt = sqlite.prepare(
   `UPDATE feature_requests SET upvotes = MAX(0, upvotes - 1) WHERE id = @id`,
 );
 
-featureRequestsRouter.get("/feature-requests", (_req, res) => {
-  res.json({ requests: listStmt.all() });
+const resolveStmt = sqlite.prepare(
+  `UPDATE feature_requests
+   SET resolved_at = unixepoch(), resolved_by = @resolvedBy, resolution_comment = @comment
+   WHERE id = @id AND resolved_at IS NULL`,
+);
+
+const reopenStmt = sqlite.prepare(
+  `UPDATE feature_requests
+   SET resolved_at = NULL, resolved_by = NULL, resolution_comment = NULL
+   WHERE id = @id AND resolved_at IS NOT NULL`,
+);
+
+featureRequestsRouter.get("/feature-requests", (req, res) => {
+  res.json({ requests: listStmt.all(), canResolve: canResolve(req) });
 });
 
 featureRequestsRouter.post("/feature-requests", (req, res) => {
@@ -56,5 +80,34 @@ featureRequestsRouter.post("/feature-requests/:id/unvote", (req, res) => {
   if (isNaN(id)) { res.status(400).json({ error: "invalid id" }); return; }
   const result = unvoteStmt.run({ id });
   if (result.changes === 0) { res.status(404).json({ error: "not found" }); return; }
+  res.json({ ok: true });
+});
+
+featureRequestsRouter.post("/feature-requests/:id/resolve", (req, res) => {
+  if (!canResolve(req)) { res.status(403).json({ error: "forbidden" }); return; }
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "invalid id" }); return; }
+  const { comment } = (req.body ?? {}) as { comment?: unknown };
+  if (comment !== undefined && typeof comment !== "string") {
+    res.status(400).json({ error: "comment must be a string" });
+    return;
+  }
+  const trimmed = comment?.trim() ?? "";
+  if (trimmed.length > 500) { res.status(400).json({ error: "comment too long" }); return; }
+  const result = resolveStmt.run({
+    id,
+    resolvedBy: (req.headers["remote-email"] as string).trim().toLowerCase(),
+    comment: trimmed || null,
+  });
+  if (result.changes === 0) { res.status(404).json({ error: "not found or already done" }); return; }
+  res.json({ ok: true });
+});
+
+featureRequestsRouter.post("/feature-requests/:id/reopen", (req, res) => {
+  if (!canResolve(req)) { res.status(403).json({ error: "forbidden" }); return; }
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "invalid id" }); return; }
+  const result = reopenStmt.run({ id });
+  if (result.changes === 0) { res.status(404).json({ error: "not found or not done" }); return; }
   res.json({ ok: true });
 });

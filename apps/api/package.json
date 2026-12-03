@@ -17,14 +17,12 @@
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^5.2.1",
-    "multer": "^2.1.1",
     "node-cron": "^3.0.3",
     "tsx": "^4.22.3"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
-    "@types/multer": "^2.1.0",
     "@types/node": "^25.9.1",
     "@types/node-cron": "^3.0.11",
     "vite": "^8.0.14"

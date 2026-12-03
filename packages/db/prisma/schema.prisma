@@ -44,6 +44,9 @@ model FeatureRequest {
   description String
   upvotes     Int    @default(0)
   createdAt   Int    @default(dbgenerated("(unixepoch())")) @map("created_at")
+  resolvedAt        Int?    @map("resolved_at")
+  resolvedBy        String? @map("resolved_by")
+  resolutionComment String? @map("resolution_comment")
 
   @@map("feature_requests")
 }
