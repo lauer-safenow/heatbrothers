@@ -77,9 +77,14 @@ export function App() {
         </button>
       </div>
 
-      <button className="splash-feature-btn" onClick={() => navigate("/feature-request")}>
-        Request a Feature
-      </button>
+      <div className="splash-feature-ring">
+        <button className="splash-feature-btn" onClick={() => navigate("/feature-request")}>
+          <svg className="splash-feature-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
+          </svg>
+          Request a feature
+        </button>
+      </div>
 
       {version && (
         <span className="splash-version">

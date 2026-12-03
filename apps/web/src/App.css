@@ -137,22 +137,66 @@ body {
   transform: scale(0.98);
 }
 
-/* ── feature request link ── */
-.splash-feature-btn {
-  margin-top: 1rem;
-  padding: 0.5rem 1.5rem;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: #888;
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition: color 0.15s ease;
+/* ── feature request: white pill inside a slowly rotating blue ring ── */
+.splash-feature-ring {
+  position: relative;
+  padding: 2px;
+  border-radius: 26px;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.15s ease;
 }
 
-.splash-feature-btn:hover {
-  color: #1a1a1a;
+.splash-feature-ring::before {
+  content: "";
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(from 0deg, #0995ff, #7ad0ff, #0034e3, #ffffff, #0995ff);
+  animation: featureRingSpin 3.2s linear infinite;
+  z-index: -1;
+}
+
+.splash-feature-ring:hover {
+  transform: scale(1.03);
+}
+
+.splash-feature-ring:active {
+  transform: scale(0.98);
+}
+
+.splash-feature-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 260px;
+  padding: 1rem 2.5rem;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #0034e3;
+  background: #fff;
+  border: none;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.splash-feature-icon {
+  width: 1.2em;
+  height: 1.2em;
+  flex-shrink: 0;
+}
+
+@keyframes featureRingSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-feature-ring::before {
+    animation: none;
+  }
 }
 
 .splash-version {
