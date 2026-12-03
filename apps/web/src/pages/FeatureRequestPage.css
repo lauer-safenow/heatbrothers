@@ -104,13 +104,19 @@
 
 .fr-card {
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.85rem;
   background: #fff;
   border: none;
   border-radius: 24px;
   padding: 1rem 1.25rem;
-  align-items: center;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.fr-card-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
 }
 
 .fr-upvote {
@@ -156,3 +162,101 @@
   font-size: 0.78rem;
   color: #999;
 }
+
+/* Resolve (admin only) */
+.fr-resolve-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: #f5f5f5;
+  color: #aaa;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.fr-resolve-btn:hover { color: #2979ff; border-color: #2979ff; background: #e8f0ff; }
+
+.fr-resolve-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-top: 1px solid #f0f0f0;
+  padding-top: 0.85rem;
+}
+
+.fr-resolve-error {
+  font-size: 0.8rem;
+  color: #d32f2f;
+}
+
+.fr-resolve-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.fr-resolve-cancel,
+.fr-resolve-confirm {
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.5rem 1.3rem;
+}
+.fr-resolve-cancel { background: #f5f5f5; color: #555; }
+.fr-resolve-confirm { background: #2979ff; color: #fff; }
+.fr-resolve-confirm:disabled { opacity: 0.4; cursor: default; }
+
+/* Done section */
+.fr-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #888;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.fr-card-done .fr-card-desc { color: #777; }
+
+.fr-done-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 0.4rem 0.6rem;
+  border-radius: 12px;
+  background: #e8f0ff;
+  color: #2979ff;
+  font-size: 0.8rem;
+}
+
+.fr-resolution {
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  background: #f5f5f5;
+  color: #444;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fr-reopen-btn {
+  flex-shrink: 0;
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.4rem;
+}
+.fr-reopen-btn:hover { color: #1a1a1a; }
