@@ -161,6 +161,10 @@ ssh <server> 'systemctl --user start deploy.service'
 
 # Check app service
 ssh <server> 'systemctl --user status heatbrothers'
+
+# Restart app service without redeploying. Don't push a new tag on an already-tagged
+# commit just to restart prod: the version label picks the older tag (git describe).
+ssh <server> 'systemctl --user restart heatbrothers'
 ```
 
 ### Log Rotation
