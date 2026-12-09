@@ -56,17 +56,16 @@ app.get("/api/health", (_req, res) => {
 });
 
 function getVersion() {
+  const git = (cmd: string) => execSync(cmd, { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
   try {
-    const tag = execSync("git describe --tags --exact-match", { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
-    return { type: "tag", value: tag };
+    const date = git("git log -1 --format=%cI");
+    // Highest semver tag on HEAD. `git describe` would pick the alphabetically first one
+    // when several tags share a commit (e.g. v0.1.12 and v0.1.13).
+    const tag = git("git tag --points-at HEAD --sort=-v:refname").split("\n")[0];
+    if (tag) return { type: "tag", value: tag, date };
+    return { type: "commit", hash: git("git log -1 --format=%h"), date };
   } catch {
-    try {
-      const hash = execSync("git log -1 --format=%h", { encoding: "utf8" }).trim();
-      const date = execSync("git log -1 --format=%aI", { encoding: "utf8" }).trim();
-      return { type: "commit", hash, date };
-    } catch {
-      return { type: "unknown" };
-    }
+    return { type: "unknown" };
   }
 }
 

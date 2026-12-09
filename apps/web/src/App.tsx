@@ -4,7 +4,7 @@ import { useCurrentUser } from "./hooks/useCurrentUser";
 import "./App.css";
 
 type Version =
-  | { type: "tag"; value: string }
+  | { type: "tag"; value: string; date: string }
   | { type: "commit"; hash: string; date: string }
   | { type: "unknown" };
 
@@ -89,7 +89,7 @@ export function App() {
       {version && (
         <span className="splash-version">
           {version.type === "tag"
-            ? version.value
+            ? `${version.value} · ${new Date(version.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
             : version.type === "commit"
             ? `${version.hash} · ${new Date(version.date).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
             : null}
