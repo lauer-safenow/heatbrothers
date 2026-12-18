@@ -6,14 +6,14 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "../datepicker-dark.css";
 import { MapboxOverlay } from "@deck.gl/mapbox";
-import { HeatmapLayer, PolygonLayer, PathLayer, ScatterplotLayer, type Layer } from "deck.gl";
+import { HeatmapLayer, PolygonLayer, PathLayer, ScatterplotLayer, TextLayer, type Layer } from "deck.gl";
 import { pointInPolygon, multiPolygonContains, geojsonToParts, largestPart, bboxParts } from "../utils/pointInPolygon";
 import { areaBorderUrl, parseAreaRef, formatAreaRef, splitAreaRefs, searchRegions, regionCountryNames, REGIONS, type AreaKind } from "@heatbrothers/shared";
 import { geohashEncode, geohashNeighbors, geohashToPolygon, jitterOrganic, JITTER_STYLES, JITTER_STYLE_HINTS, type JitterStyle, geohashPrecisionForType } from "../utils/geohash";
 import { TimeHistogram } from "../components/TimeHistogram";
 import { HideUIButton } from "../components/HideUIButton";
 import { HomeLogo } from "../components/HomeLogo";
-import { usePersistedSettings, DEFAULT_OVERRIDE_COLORS } from "../hooks/usePersistedSettings";
+import { usePersistedSettings, DEFAULT_OVERRIDE_COLORS, HEATMAP_STYLES, type HeatmapStyle } from "../hooks/usePersistedSettings";
 import { useCurrentUser } from "../hooks/useCurrentUser";
 import "./MapPage.css";
 
@@ -234,6 +234,82 @@ function getHeatmapParams(zoom: number) {
   return { radiusPixels, intensity, threshold };
 }
 
+/** Styles that weight the heatmap by log(1 + count) of pixel bins instead of one weight per event. */
+const LOG_HEAT_STYLES: ReadonlySet<HeatmapStyle> = new Set(["combo", "labels", "faint", "rank"]);
+/** Styles whose heat is drawn beneath the basemap's country borders and place names. */
+const UNDER_LABEL_STYLES: ReadonlySet<HeatmapStyle> = new Set(["combo", "labels"]);
+
+/** Short mouseover explanations for the heatmap style chooser. */
+const HEATMAP_STYLE_HINTS: Record<HeatmapStyle, string> = {
+  classic: "Original look. The biggest hotspot sets the colours, so small areas fade when zoomed out.",
+  combo: "Recommended. Readable at every zoom, borders and names stay on top, area totals when zoomed out.",
+  labels: "Like combo, without the area totals.",
+  faint: "Sparse areas fade out, so the map shows through.",
+  rank: "Strongest contrast. Colour shows rank among areas, not counts.",
+  dots: "One dot per event, no blur.",
+};
+
+/**
+ * Heatmap params for the log styles: a small, nearly constant radius (14–40px)
+ * and intensity 1, so zooming out no longer smears whole continents together.
+ */
+function getLogHeatmapParams(zoom: number) {
+  const delta = 5.5 - zoom;
+  const radiusPixels = Math.round(Math.min(40, Math.max(14, 24 * Math.pow(2, 0.15 * delta))));
+  return { radiusPixels, intensity: 1, threshold: 0.03 };
+}
+
+function heatmapParamsFor(style: HeatmapStyle, zoom: number) {
+  return LOG_HEAT_STYLES.has(style) ? getLogHeatmapParams(zoom) : getHeatmapParams(zoom);
+}
+
+/** Alpha per colour stop: "faint" lets sparse areas show the map through; "floor" keeps them visible. */
+const ALPHA_FAINT = [35, 110, 170, 210, 235, 250];
+const ALPHA_FLOOR = [120, 190, 225, 240, 250, 255];
+
+type PixelBin = { pos: LngLat; count: number };
+
+/** Mercator world-pixel coordinates at `zoom` (512px tiles, as in MapLibre). */
+function toWorldPx(lng: number, lat: number, zoom: number): [number, number] {
+  const world = 512 * Math.pow(2, zoom);
+  const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return [((lng + 180) / 360) * world, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world];
+}
+
+/** Groups events into square cells of `sizePx` screen pixels; each bin sits at the mean position of its events. */
+function binByPixels(events: EventTuple[], zoom: number, sizePx: number): PixelBin[] {
+  const cols = new Map<number, Map<number, { n: number; lng: number; lat: number }>>();
+  for (const e of events) {
+    const [x, y] = toWorldPx(e[0], e[1], zoom);
+    const i = Math.floor(x / sizePx), j = Math.floor(y / sizePx);
+    let col = cols.get(i);
+    if (!col) cols.set(i, (col = new Map()));
+    const b = col.get(j);
+    if (b) { b.n++; b.lng += e[0]; b.lat += e[1]; }
+    else col.set(j, { n: 1, lng: e[0], lat: e[1] });
+  }
+  const out: PixelBin[] = [];
+  for (const col of cols.values()) for (const b of col.values()) out.push({ pos: [b.lng / b.n, b.lat / b.n], count: b.n });
+  return out;
+}
+
+/** The `k` largest bins that are at least `minPx` apart on screen, so their labels don't overlap. */
+function spreadLargest(bins: PixelBin[], zoom: number, minPx: number, k: number): PixelBin[] {
+  const picked: { bin: PixelBin; px: [number, number] }[] = [];
+  for (const bin of [...bins].sort((a, b) => b.count - a.count)) {
+    const px = toWorldPx(bin.pos[0], bin.pos[1], zoom);
+    if (picked.every((p) => Math.hypot(p.px[0] - px[0], p.px[1] - px[1]) >= minPx)) picked.push({ bin, px });
+    if (picked.length >= k) break;
+  }
+  return picked.map((p) => p.bin);
+}
+
+function formatCount(n: number): string {
+  if (n >= 10_000) return `${Math.round(n / 1000)}k`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
+
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");
   return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
@@ -284,6 +360,11 @@ export function MapPage() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
+  // heat/dots live in their own interleaved overlay so they can sit beneath the
+  // basemap's borders and place names; everything else stays on top in `overlay`
+  const heatOverlay = useRef<MapboxOverlay | null>(null);
+  // basemap layer the heat is inserted before (borders + labels stay above it)
+  const [heatBeforeId, setHeatBeforeId] = useState<string | undefined>(undefined);
 
   // URL state persistence
   const [searchParams, setSearchParams] = useSearchParams();
@@ -341,6 +422,9 @@ export function MapPage() {
   const { mapTheme, osmStyle, geohashEnabled, geohashPrecision, zoneAutoDiscover, showZoomControls, colorOverride, heatmapColors, showActiveZones, jitterEnabled, hideUI, settingsOpen, savedViewsOpen, bottomPanel, cinematicMode } = settings;
   // guard against stale/unknown values in localStorage
   const jitterStyle: JitterStyle = JITTER_STYLES.includes(settings.jitterStyle) ? settings.jitterStyle : "cell";
+  const heatmapStyle: HeatmapStyle = HEATMAP_STYLES.includes(settings.heatmapStyle) ? settings.heatmapStyle : "combo";
+  const isLogHeat = LOG_HEAT_STYLES.has(heatmapStyle);
+  const [styleTip, setStyleTip] = useState<HeatmapStyle | null>(null); // hovered/focused style button
   const cycleJitterStyle = () =>
     updateSettings({ jitterStyle: JITTER_STYLES[(JITTER_STYLES.indexOf(jitterStyle) + 1) % JITTER_STYLES.length] });
 
@@ -833,18 +917,51 @@ export function MapPage() {
     return events;
   }, [allEvents, timeFrom, timeUntil, drawingState, vertices, areaParts, jitterEnabled, selected, jitterStyle]);
 
+  // heatmap colour stops: user override, else blue (light) / yellow→red (dark)
+  const heatPalette = useMemo<[number, number, number][]>(() => {
+    if (colorOverride) return heatmapColors.map(hexToRgb);
+    if (mapTheme === "light") return LIGHT_HEATMAP_COLORS;
+    return DARK_HEATMAP_DEFAULTS.map(hexToRgb);
+  }, [colorOverride, heatmapColors, mapTheme]);
+
+  // per-stop alpha for the log styles (null = opaque, as in classic)
+  const heatAlpha = heatmapStyle === "combo" ? ALPHA_FLOOR
+    : heatmapStyle === "labels" || heatmapStyle === "faint" || heatmapStyle === "rank" ? ALPHA_FAINT
+    : null;
+
   const legendColors = useMemo(() => {
+    if (heatAlpha) return heatPalette.map(([r, g, b], i) => `rgba(${r}, ${g}, ${b}, ${(heatAlpha[i] ?? 255) / 255})`);
     if (colorOverride) return heatmapColors;
     if (mapTheme === "light") return LIGHT_HEATMAP_COLORS.map(rgbToHex);
     return DARK_HEATMAP_DEFAULTS;
-  }, [colorOverride, heatmapColors, mapTheme]);
+  }, [heatAlpha, heatPalette, colorOverride, heatmapColors, mapTheme]);
+
+  // log styles: events pre-binned per zoom step, weight = log(1 + count) (rank: percentile of the bin)
+  const heatBins = useMemo(() => {
+    if (!isLogHeat || filteredEvents.length === 0) return null;
+    const bins = binByPixels(filteredEvents, zoom, getLogHeatmapParams(zoom).radiusPixels / 4);
+    if (heatmapStyle !== "rank") return bins.map((b) => ({ pos: b.pos, weight: Math.log1p(b.count) }));
+    const sorted = bins.map((b) => b.count).sort((a, b) => a - b);
+    const rankOf = (c: number) => { // share of bins with count <= c
+      let lo = 0, hi = sorted.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] <= c) lo = mid + 1; else hi = mid; }
+      return lo / sorted.length;
+    };
+    return bins.map((b) => ({ pos: b.pos, weight: rankOf(b.count) }));
+  }, [isLogHeat, heatmapStyle, filteredEvents, zoom]);
+
+  // combo: totals of the largest areas, only when zoomed out (z < 5)
+  const areaTotals = useMemo(() => {
+    if (heatmapStyle !== "combo" || zoom >= 5 || filteredEvents.length === 0) return [];
+    return spreadLargest(binByPixels(filteredEvents, zoom, 70), zoom, 80, 8);
+  }, [heatmapStyle, filteredEvents, zoom]);
 
   const maxCellDensity = useMemo(() => {
     void boundsVersion; // reactive dependency
     const b = mapBoundsRef.current;
     if (!b || filteredEvents.length === 0) return 0;
 
-    const { radiusPixels } = getHeatmapParams(zoom);
+    const { radiusPixels } = heatmapParamsFor(heatmapStyle, zoom);
     const pxPerDeg = (256 * Math.pow(2, zoom)) / 360;
     const cellSizeDeg = radiusPixels / pxPerDeg;
 
@@ -862,7 +979,7 @@ export function MapPage() {
       if (count > max) max = count;
     }
     return max;
-  }, [filteredEvents, boundsVersion, zoom]);
+  }, [filteredEvents, boundsVersion, zoom, heatmapStyle]);
 
   // ---------- data fetching ----------
   useEffect(() => {
@@ -968,6 +1085,8 @@ export function MapPage() {
     map.current.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
     map.current.addControl(new maplibregl.NavigationControl(), "bottom-right");
 
+    heatOverlay.current = new MapboxOverlay({ interleaved: true, layers: [] });
+    map.current.addControl(heatOverlay.current);
     overlay.current = new MapboxOverlay({ layers: [] });
     map.current.addControl(overlay.current);
 
@@ -987,6 +1106,13 @@ export function MapPage() {
         }
       }
       mapBoundsRef.current = map.current?.getBounds() ?? null;
+      // heat goes above water/roads but below country borders and place names;
+      // fall back to the first symbol layer (or the top, e.g. OSM raster)
+      const ids = style?.layers ?? [];
+      setHeatBeforeId(
+        ids.find((l) => l.id === "boundary_country_outline")?.id ??
+        ids.find((l) => l.type === "symbol")?.id,
+      );
     });
 
     map.current.on("moveend", () => {
@@ -1015,6 +1141,7 @@ export function MapPage() {
       map.current?.remove();
       map.current = null;
       overlay.current = null;
+      heatOverlay.current = null;
     };
   }, []);
 
@@ -1155,11 +1282,42 @@ export function MapPage() {
     if (!overlay.current) return;
 
     const layers: Layer[] = [];
+    const heatLayers: Layer[] = [];
 
-    // heatmap (params adapt to zoom level) — skip when no data
-    if (filteredEvents.length > 0) {
+    // heat / dots (params adapt to zoom level) — skip when no data.
+    // UNDER_LABEL_STYLES insert before a basemap layer; the id carries beforeId so a theme switch re-inserts it
+    const beforeId = UNDER_LABEL_STYLES.has(heatmapStyle) ? heatBeforeId : undefined;
+    if (heatmapStyle === "dots" && filteredEvents.length > 0) {
+      const [r, g, b] = heatPalette[4];
+      heatLayers.push(
+        new ScatterplotLayer({
+          id: "heat-dots",
+          data: filteredEvents,
+          getPosition: (d: EventTuple) => [d[0], d[1]],
+          radiusUnits: "pixels" as const,
+          getRadius: zoom < 4 ? 1.1 : zoom < 8 ? 1.6 : 2.5,
+          getFillColor: [r, g, b, 90],
+          updateTriggers: { getRadius: zoom, getFillColor: heatPalette },
+        }),
+      );
+    } else if (heatBins) {
+      const { radiusPixels, intensity, threshold } = getLogHeatmapParams(zoom);
+      heatLayers.push(
+        new HeatmapLayer({
+          id: `heatmap-${heatmapStyle}-${beforeId ?? "top"}`,
+          data: heatBins,
+          getPosition: (d: { pos: LngLat }) => d.pos,
+          getWeight: (d: { weight: number }) => d.weight,
+          radiusPixels,
+          intensity,
+          threshold,
+          colorRange: heatPalette.map(([r, g, b], i) => [r, g, b, heatAlpha?.[i] ?? 255] as [number, number, number, number]),
+          ...(beforeId ? { beforeId } : {}),
+        }),
+      );
+    } else if (heatmapStyle === "classic" && filteredEvents.length > 0) {
       const { radiusPixels, intensity, threshold } = getHeatmapParams(zoom);
-      layers.push(
+      heatLayers.push(
         new HeatmapLayer({
           id: "heatmap",
           data: filteredEvents,
@@ -1171,6 +1329,26 @@ export function MapPage() {
           ...(colorOverride
             ? { colorRange: heatmapColors.map(hexToRgb) }
             : mapTheme === "light" ? { colorRange: LIGHT_HEATMAP_COLORS } : {}),
+        }),
+      );
+    }
+
+    // combo: area totals. Drawn in the top overlay so water/labels never cover them
+    if (areaTotals.length > 0) {
+      layers.push(
+        new TextLayer({
+          id: "area-totals",
+          data: areaTotals,
+          getPosition: (d: PixelBin) => d.pos,
+          getText: (d: PixelBin) => formatCount(d.count),
+          getSize: 12,
+          fontWeight: 700,
+          getColor: mapTheme === "dark" ? [240, 240, 245] : [10, 30, 90],
+          background: true,
+          getBackgroundColor: mapTheme === "dark" ? [30, 30, 34, 230] : [255, 255, 255, 235],
+          backgroundPadding: [6, 3],
+          backgroundBorderRadius: 6,
+          updateTriggers: { getColor: mapTheme, getBackgroundColor: mapTheme },
         }),
       );
     }
@@ -1295,7 +1473,8 @@ export function MapPage() {
     }
 
     overlay.current.setProps({ layers });
-  }, [filteredEvents, drawingState, vertices, areaParts, zoom, visibleZones, geohashEnabled, hoveredGeohash, mapTheme, heatmapColors, colorOverride]);
+    heatOverlay.current?.setProps({ layers: heatLayers });
+  }, [filteredEvents, drawingState, vertices, areaParts, zoom, visibleZones, geohashEnabled, hoveredGeohash, mapTheme, heatmapColors, colorOverride, heatmapStyle, heatBins, heatPalette, heatAlpha, heatBeforeId, areaTotals]);
 
   // resize map after mount
   useEffect(() => {
@@ -1905,6 +2084,29 @@ export function MapPage() {
                 />
               </div>
               <div className="settings-divider" />
+              <div className="settings-row settings-row-stack">
+                <span className="settings-label">Heatmap style</span>
+                <div className="geohash-precision-toggle heatmap-style-toggle" onMouseLeave={() => setStyleTip(null)}>
+                  {HEATMAP_STYLES.map((s) => (
+                    <button
+                      key={s}
+                      className={`geohash-precision-btn${heatmapStyle === s ? " active" : ""}`}
+                      aria-describedby={styleTip === s ? "heatmap-style-tip" : undefined}
+                      onMouseEnter={() => setStyleTip(s)}
+                      onFocus={() => setStyleTip(s)}
+                      onBlur={() => setStyleTip(null)}
+                      onClick={() => updateSettings({ heatmapStyle: s })}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                  {styleTip && (
+                    <div id="heatmap-style-tip" role="tooltip" className="heatmap-style-tip">
+                      <strong>{styleTip}</strong> {HEATMAP_STYLE_HINTS[styleTip]}
+                    </div>
+                  )}
+                </div>
+              </div>
               <div className="settings-row">
                 <span className="settings-label">Heatmap Colors</span>
                 <img
@@ -2137,7 +2339,7 @@ export function MapPage() {
           {filteredEvents.length.toLocaleString()} events
         </div>
 
-        {filteredEvents.length > 0 && (
+        {filteredEvents.length > 0 && heatmapStyle !== "dots" && (
           <div className="heatmap-legend" style={drawingState === "complete" ? { bottom: panelHeight + 38 } : undefined}>
             <div
               className="heatmap-legend-bar"
@@ -2147,7 +2349,12 @@ export function MapPage() {
             />
             <div className="heatmap-legend-labels">
               {legendColors.map((_, i) => {
-                const value = Math.round((maxCellDensity * i) / (legendColors.length - 1));
+                const t = i / (legendColors.length - 1);
+                if (heatmapStyle === "rank") return <span key={i}>{`${Math.round(t * 100)}%`}</span>;
+                // log styles: stops are log-spaced between 0 and the densest cell
+                const value = isLogHeat
+                  ? Math.round(Math.pow(maxCellDensity + 1, t) - 1)
+                  : Math.round(maxCellDensity * t);
                 return <span key={i}>{value.toLocaleString()}</span>;
               })}
             </div>
