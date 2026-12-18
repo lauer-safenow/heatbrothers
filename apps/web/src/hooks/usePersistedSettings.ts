@@ -1,6 +1,18 @@
 import { useState, useCallback } from "react";
 import type { JitterStyle } from "../utils/geohash";
 
+/**
+ * How events are drawn on /map:
+ * - classic: original heatmap (linear density, radius grows when zoomed out)
+ * - combo:   log density, borders & place names above the heat, area totals when zoomed out
+ * - labels:  log density, borders & place names above the heat
+ * - faint:   log density, sparse areas fade out instead of covering the map
+ * - rank:    colour = rank of the area among all areas (max contrast, not proportional)
+ * - dots:    one dot per event, no smoothing
+ */
+export const HEATMAP_STYLES = ["classic", "combo", "labels", "faint", "rank", "dots"] as const;
+export type HeatmapStyle = (typeof HEATMAP_STYLES)[number];
+
 export const DEFAULT_OVERRIDE_COLORS = ["#f58ca0", "#f0506e", "#f0093f", "#dc0750", "#cc0560", "#960046"];
 
 export interface MapSettings {
@@ -21,6 +33,7 @@ export interface MapSettings {
   bottomPanel: "zones" | "areas" | "date" | null;
   cinematicMode: boolean;
   liteMode: boolean;
+  heatmapStyle: HeatmapStyle;
 }
 
 const DEFAULTS: MapSettings = {
@@ -41,6 +54,7 @@ const DEFAULTS: MapSettings = {
   bottomPanel: null,
   cinematicMode: false,
   liteMode: false,
+  heatmapStyle: "combo",
 };
 
 const STORAGE_KEY = "heatbrothers-map-settings";
