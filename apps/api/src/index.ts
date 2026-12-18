@@ -13,6 +13,7 @@ import { savedViewsRouter } from "./routes/saved-views.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 import { quizRouter } from "./routes/quiz.js";
 import { startCronSync } from "./sync/cron.js";
+import { startGithubPatReminder } from "./github-pat-reminder.js";
 import { ensureAllBackfilled } from "./sync/backfill.js";
 import { loadCache } from "./cache.js";
 import { initGeocoder } from "./geocode.js";
@@ -97,6 +98,7 @@ const server = app.listen(port, async () => {
   console.log(`Heatbrothers running on http://localhost:${port}`);
   await loadCache();
   startCronSync();
+  startGithubPatReminder();
   // Background: verify each synced event type has been fully backfilled.
   // No-op if all types are already marked complete in sync_state.
   void ensureAllBackfilled().catch((err) => {

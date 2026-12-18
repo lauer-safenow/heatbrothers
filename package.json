@@ -1,5 +1,6 @@
 {
   "name": "heatbrothers",
+  "packageManager": "pnpm@10.30.3",
   "private": true,
   "scripts": {
     "dev": "pnpm --filter @heatbrothers/api run dev",

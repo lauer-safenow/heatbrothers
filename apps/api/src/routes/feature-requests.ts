@@ -1,5 +1,6 @@
 import { Router, type Request } from "express";
 import { sqlite } from "@heatbrothers/db";
+import { notifyNewFeatureRequest } from "../feature-request-notify.js";
 
 export const featureRequestsRouter = Router();
 
@@ -63,8 +64,10 @@ featureRequestsRouter.post("/feature-requests", (req, res) => {
     res.status(400).json({ error: "requestor and description are required" });
     return;
   }
-  const result = insertStmt.run({ requestor: requestor.trim(), description: description.trim() });
+  const fr = { requestor: requestor.trim(), description: description.trim() };
+  const result = insertStmt.run(fr);
   res.status(201).json({ id: result.lastInsertRowid });
+  notifyNewFeatureRequest({ id: Number(result.lastInsertRowid), ...fr });
 });
 
 featureRequestsRouter.post("/feature-requests/:id/upvote", (req, res) => {
