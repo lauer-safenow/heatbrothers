@@ -2,6 +2,9 @@
 // issue link. Each step is skipped when its env vars are empty, and failures
 // are only logged — they never affect the request submission.
 
+import { gh } from "./github.js";
+import { linkGithubIssue } from "./github-issue-sync.js";
+
 interface NewFeatureRequest {
   id: number;
   requestor: string;
@@ -23,14 +26,8 @@ async function createGithubIssue(fr: NewFeatureRequest): Promise<string | null> 
   const repo = process.env.GITHUB_REPO;
   if (!token || !repo) return null;
 
-  const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
+  const res = await gh(`/repos/${repo}/issues`, token, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-    },
     body: JSON.stringify({
       title: `Feature request: ${defuseMentions(issueTitle(fr.description))}`,
       body: [
@@ -45,7 +42,8 @@ async function createGithubIssue(fr: NewFeatureRequest): Promise<string | null> 
     console.error(`[feature-notify] GitHub issue failed: ${res.status} ${await res.text()}`);
     return null;
   }
-  const issue = (await res.json()) as { html_url: string };
+  const issue = (await res.json()) as { number: number; html_url: string };
+  linkGithubIssue(fr.id, issue.number);
   return issue.html_url;
 }
 

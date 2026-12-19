@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { gh } from "./github.js";
 
 // Opens a GitHub issue ~30 days before GITHUB_TOKEN expires, so it can be
 // rotated before feature-request issue creation silently stops working.
@@ -8,18 +9,6 @@ import cron from "node-cron";
 const REMIND_DAYS_BEFORE = 30;
 const ISSUE_TITLE = "Rotate GITHUB_TOKEN (fine-grained PAT) — expires soon";
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function gh(path: string, token: string, init?: RequestInit) {
-  return fetch(`https://api.github.com${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-    },
-  });
-}
 
 export async function checkGithubPatExpiry(): Promise<void> {
   const token = process.env.GITHUB_TOKEN;

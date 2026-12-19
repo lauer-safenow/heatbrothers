@@ -1,6 +1,7 @@
 import { Router, type Request } from "express";
 import { sqlite } from "@heatbrothers/db";
 import { notifyNewFeatureRequest } from "../feature-request-notify.js";
+import { syncFeatureRequest } from "../github-issue-sync.js";
 
 export const featureRequestsRouter = Router();
 
@@ -44,13 +45,14 @@ const unvoteStmt = sqlite.prepare(
 
 const resolveStmt = sqlite.prepare(
   `UPDATE feature_requests
-   SET resolved_at = unixepoch(), resolved_by = @resolvedBy, resolution_comment = @comment
+   SET resolved_at = unixepoch(), resolved_by = @resolvedBy, resolution_comment = @comment,
+       state_changed_at = unixepoch()
    WHERE id = @id AND resolved_at IS NULL`,
 );
 
 const reopenStmt = sqlite.prepare(
   `UPDATE feature_requests
-   SET resolved_at = NULL, resolved_by = NULL, resolution_comment = NULL
+   SET resolved_at = NULL, resolved_by = NULL, resolution_comment = NULL, state_changed_at = unixepoch()
    WHERE id = @id AND resolved_at IS NOT NULL`,
 );
 
@@ -104,6 +106,7 @@ featureRequestsRouter.post("/feature-requests/:id/resolve", (req, res) => {
   });
   if (result.changes === 0) { res.status(404).json({ error: "not found or already done" }); return; }
   res.json({ ok: true });
+  syncFeatureRequest(id);
 });
 
 featureRequestsRouter.post("/feature-requests/:id/reopen", (req, res) => {
@@ -113,4 +116,5 @@ featureRequestsRouter.post("/feature-requests/:id/reopen", (req, res) => {
   const result = reopenStmt.run({ id });
   if (result.changes === 0) { res.status(404).json({ error: "not found or not done" }); return; }
   res.json({ ok: true });
+  syncFeatureRequest(id);
 });

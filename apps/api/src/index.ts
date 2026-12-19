@@ -14,6 +14,7 @@ import { dashboardRouter } from "./routes/dashboard.js";
 import { quizRouter } from "./routes/quiz.js";
 import { startCronSync } from "./sync/cron.js";
 import { startGithubPatReminder } from "./github-pat-reminder.js";
+import { startGithubIssueSync } from "./github-issue-sync.js";
 import { ensureAllBackfilled } from "./sync/backfill.js";
 import { loadCache } from "./cache.js";
 import { initGeocoder } from "./geocode.js";
@@ -99,6 +100,7 @@ const server = app.listen(port, async () => {
   await loadCache();
   startCronSync();
   startGithubPatReminder();
+  startGithubIssueSync();
   // Background: verify each synced event type has been fully backfilled.
   // No-op if all types are already marked complete in sync_state.
   void ensureAllBackfilled().catch((err) => {
