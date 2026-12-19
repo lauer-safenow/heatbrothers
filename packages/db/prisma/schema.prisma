@@ -47,6 +47,8 @@ model FeatureRequest {
   resolvedAt        Int?    @map("resolved_at")
   resolvedBy        String? @map("resolved_by")
   resolutionComment String? @map("resolution_comment")
+  stateChangedAt    Int?    @map("state_changed_at")
+  githubIssueNumber Int?    @map("github_issue_number")
 
   @@map("feature_requests")
 }
