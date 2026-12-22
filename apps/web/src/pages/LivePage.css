@@ -503,6 +503,74 @@
   }
 }
 
+/* ── simplified view (weak TV browsers) ──
+   Static camera, so the dot must carry the story: bigger, filled, and animated with
+   transform/opacity only (compositor-friendly; no border-width/box-shadow repaints). */
+.live-page.simplified .live-blink-marker {
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  margin-top: -8px;
+  background: var(--accent-orange, #ff8800);
+}
+
+.live-page.simplified .live-blink-marker.blink-animate::before {
+  inset: 0;
+  border: 2px solid var(--accent-orange, #ff8800);
+  box-shadow: none;
+  animation: simple-ring 1.2s ease-out forwards;
+}
+
+@keyframes simple-ring {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(6); opacity: 0; }
+}
+
+/* Second ring, staggered: arrival "thump" */
+.live-page.simplified .live-blink-marker.blink-animate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent-orange, #ff8800);
+  opacity: 0;
+  animation: simple-ring 1.2s ease-out 0.25s forwards;
+}
+
+/* City pill pops in, holds, floats off. Solid background, no blur/shadow: transform + opacity only */
+.live-page.simplified .live-blink-label {
+  margin-top: -22px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(10, 10, 20, 0.85);
+  border: 1px solid var(--accent-orange, #ff8800);
+  color: #fff;
+  font-size: 1rem;
+  text-shadow: none;
+}
+
+.live-page.simplified .live-blink-label.label-float-up {
+  animation: simple-label 3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes simple-label {
+  0% { transform: translate(-50%, -100%) scale(0.6); opacity: 0; }
+  12% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+  80% { transform: translate(-50%, -100%) translateY(-6px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -100%) translateY(-24px) scale(0.95); opacity: 0; }
+}
+
+/* Infinite decorative loops keep the page repainting forever */
+.live-page.simplified .live-mode-hint {
+  display: none;
+}
+
+.live-page.simplified .live-label,
+.live-page.simplified .today-toggle-wrap .mode-btn,
+.live-page.simplified .scrub-arrow {
+  animation: none !important;
+}
+
 /* ── hand-drawn mode hint arrow ── */
 .live-mode-hint {
   position: absolute;
