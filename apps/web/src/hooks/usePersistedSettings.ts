@@ -33,6 +33,7 @@ export interface MapSettings {
   bottomPanel: "zones" | "areas" | "date" | null;
   cinematicMode: boolean;
   liteMode: boolean;
+  simplifiedView: boolean;
   heatmapStyle: HeatmapStyle;
 }
 
@@ -54,6 +55,7 @@ const DEFAULTS: MapSettings = {
   bottomPanel: null,
   cinematicMode: false,
   liteMode: false,
+  simplifiedView: false,
   heatmapStyle: "combo",
 };
 

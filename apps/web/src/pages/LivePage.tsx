@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import maplibregl from "maplibre-gl";
+import maplibregl, { type StyleSpecification, type SourceSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import { PolygonLayer, PathLayer, ScatterplotLayer, type Layer } from "deck.gl";
@@ -106,8 +106,8 @@ function applyLite(m: maplibregl.Map, theme: "dark" | "light", lite: boolean) {
   }
 }
 
-function applyStylePostLoad(m: maplibregl.Map, theme: "dark" | "light", lite: boolean) {
-  m.setProjection({ type: "globe" });
+function applyStylePostLoad(m: maplibregl.Map, theme: "dark" | "light", lite: boolean, simplified = false) {
+  m.setProjection({ type: simplified ? "mercator" : "globe" });
   applyLite(m, theme, lite);
   // Hide sub-national boundary lines
   const style = m.getStyle();
@@ -199,6 +199,71 @@ function parsePolyParam(s: string | null): LngLat[] | null {
 
 type DrawingState = "idle" | "drawing" | "complete";
 
+// ── Simplified view (weak TV browsers) ──
+// Flights are kept but cheap: vector tiles stop at SIMPLE_TILE_ZOOM (deeper zoom overzooms them),
+// so a flight touches only z0..5 and every region is decoded once, then served from the tile cache.
+const WORLD_BOUNDS: [[number, number], [number, number]] = [[-170, -56], [180, 72]];
+const SIMPLE_TILE_ZOOM = 5;
+const SIMPLE_FLY_ZOOM = 5;
+const SIMPLE_TILE_CACHE = 300; // tiles; bounded for low-memory TVs
+
+function capTileZoom(_prev: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification {
+  const sources: Record<string, SourceSpecification> = {};
+  for (const [id, src] of Object.entries(next.sources)) {
+    sources[id] = src.type === "vector"
+      ? { ...src, maxzoom: Math.min(src.maxzoom ?? 22, SIMPLE_TILE_ZOOM) }
+      : src;
+  }
+  return { ...next, sources };
+}
+
+function accentRgb(theme: "dark" | "light"): string {
+  return theme === "dark" ? "rgb(255, 140, 0)" : "rgb(74, 158, 255)";
+}
+
+// Trail dots + flight path drawn by MapLibre itself: rendered in the map's own WebGL pass,
+// so flights cost no per-frame JS (the DOM/canvas EventTrail reprojects every point each frame).
+function addSimpleLayers(m: maplibregl.Map, theme: "dark" | "light", trail: EventTuple[]) {
+  if (m.getSource("simple-trail")) return; // a diffed setStyle can keep them
+  const color = accentRgb(theme);
+  m.addSource("simple-trail", { type: "geojson", data: trailGeoJson(trail) });
+  m.addSource("simple-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  m.addLayer({
+    id: "simple-route",
+    type: "line",
+    source: "simple-route",
+    layout: { "line-cap": "round" },
+    paint: {
+      "line-color": color,
+      "line-width": 2,
+      "line-dasharray": [1, 2],
+      "line-opacity": 0,
+      "line-opacity-transition": { duration: 900, delay: 0 },
+    },
+  });
+  m.addLayer({
+    id: "simple-trail",
+    type: "circle",
+    source: "simple-trail",
+    paint: {
+      "circle-color": color,
+      "circle-opacity": 0.6,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 2, 5, 4],
+    },
+  });
+}
+
+function trailGeoJson(trail: EventTuple[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: trail.map((e) => ({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "Point", coordinates: [e[0], e[1]] },
+    })),
+  };
+}
+
 function TimeScroller({ value, count, onChange }: { value: number; count: number; onChange: (v: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -236,13 +301,23 @@ export function LivePage() {
   // Settings gear
   const [settings, updateSettings] = usePersistedSettings();
   const { mapTheme, hideUI } = settings;
-  const liteModeRef = useRef(settings.liteMode);
-  liteModeRef.current = settings.liteMode;
+  // Simplified view: read once at mount (map init options depend on it); toggling reloads the page.
+  // ?simple=1 turns it on for a device without clicking through settings.
+  const simplified = useRef(
+    settings.simplifiedView || new URLSearchParams(window.location.search).get("simple") === "1",
+  ).current;
+  useEffect(() => {
+    if (simplified && !settings.simplifiedView) updateSettings({ simplifiedView: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const liteMode = settings.liteMode || simplified;
+  const liteModeRef = useRef(liteMode);
+  liteModeRef.current = liteMode;
   useEffect(() => {
     const m = map.current;
-    if (m?.isStyleLoaded()) applyLite(m, mapTheme, settings.liteMode);
+    if (m?.isStyleLoaded()) applyLite(m, mapTheme, liteMode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.liteMode]);
+  }, [liteMode]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -300,7 +375,7 @@ export function LivePage() {
   const blinkLngLat = useRef<[number, number] | null>(null);
 
   // idle spin state
-  const idleSpin = useRef(true);
+  const idleSpin = useRef(!simplified);
   const raf = useRef(0);
   const currentLng = useRef(10);
 
@@ -310,8 +385,8 @@ export function LivePage() {
   const [speedDisplay, setSpeedDisplay] = useState(1);
 
   // 2D / 3D view toggle
-  const [mapView, setMapView] = useState<"2d" | "3d">("3d");
-  const mapViewRef = useRef<"2d" | "3d">("3d");
+  const [mapView, setMapView] = useState<"2d" | "3d">(simplified ? "2d" : "3d");
+  const mapViewRef = useRef<"2d" | "3d">(simplified ? "2d" : "3d");
 
   // URL params for shareable replay links
   const [searchParams, setSearchParams] = useSearchParams();
@@ -468,12 +543,14 @@ export function LivePage() {
       params.fly = flyModeRef.current;
       if (etypeRef.current) params.etype = etypeRef.current;
       if (loopRef.current) params.loop = "1";
+      if (simplified) params.simple = "1";
       setSearchParams(params, { replace: true });
     } else {
       const params: Record<string, string> = { fly: flyModeRef.current };
       if (liveEventTypeRef.current && liveEventTypeRef.current !== LIVE_EVENT_TYPE) {
         params.etype = liveEventTypeRef.current;
       }
+      if (simplified) params.simple = "1";
       setSearchParams(params, { replace: true });
     }
   }
@@ -527,21 +604,29 @@ export function LivePage() {
 
     map.current = new maplibregl.Map({
       container: mapContainer.current,
-      style: mapTheme === "dark" ? DARK_STYLE : LIGHT_STYLE,
+      // Simplified sets the style below, through capTileZoom
+      style: simplified ? undefined : mapTheme === "dark" ? DARK_STYLE : LIGHT_STYLE,
       center: [10, 50],
       zoom: 0.8,
       pitch: 0,
       bearing: 0,
       attributionControl: false,
       interactive: false,
-      fadeDuration: 300,
+      fadeDuration: simplified ? 0 : 300,
+      // Simplified: render at CSS resolution (4K TVs otherwise draw 4x the pixels), no wrapped world copies
+      ...(simplified && { pixelRatio: 1, renderWorldCopies: false, maxTileCacheSize: SIMPLE_TILE_CACHE }),
     });
 
-    overlay.current = new MapboxOverlay({ layers: [] });
-    map.current.addControl(overlay.current);
+    if (simplified) {
+      map.current.setStyle(mapTheme === "dark" ? DARK_STYLE : LIGHT_STYLE, { transformStyle: capTileZoom });
+      if (!initPoly.current) map.current.fitBounds(WORLD_BOUNDS, { padding: 40, duration: 0 });
+    }
+
+    // deck.gl overlay is created lazily (see layers effect): an idle overlay still redraws every map frame
 
     map.current.on("load", () => {
-      applyStylePostLoad(map.current!, mapTheme, liteModeRef.current);
+      applyStylePostLoad(map.current!, mapTheme, liteModeRef.current, simplified);
+      if (simplified) addSimpleLayers(map.current!, mapTheme, trailRef.current);
     });
 
     map.current.on("move", updateBlinkPosition);
@@ -562,7 +647,8 @@ export function LivePage() {
       }
       raf.current = requestAnimationFrame(spin);
     };
-    raf.current = requestAnimationFrame(spin);
+    // Simplified never spins: setCenter every frame repaints the whole map
+    if (!simplified) raf.current = requestAnimationFrame(spin);
 
     // If URL says replay with from/to, auto-play; otherwise start live
     // When zoneid is present, defer autoplay until zone is loaded
@@ -792,7 +878,7 @@ export function LivePage() {
 
   // Render zone polygon + user polygon via deck.gl
   useEffect(() => {
-    if (!overlay.current) return;
+    if (!map.current) return;
 
     const layers: Layer[] = [];
 
@@ -856,8 +942,20 @@ export function LivePage() {
       );
     }
 
+    if (!overlay.current) {
+      if (layers.length === 0) return;
+      overlay.current = new MapboxOverlay({ layers: [] });
+      map.current.addControl(overlay.current);
+    }
     overlay.current.setProps({ layers });
   }, [selectedZone, drawingState, polyVertices]);
+
+  // Simplified: push the trail into the map's GeoJSON source
+  useEffect(() => {
+    if (!simplified) return;
+    const src = map.current?.getSource("simple-trail") as maplibregl.GeoJSONSource | undefined;
+    src?.setData(trailGeoJson(trailEvents));
+  }, [trailEvents, simplified]);
 
   function clearQueue() {
     replayGen.current++;
@@ -931,7 +1029,8 @@ export function LivePage() {
     setLoop(false);
     loopRef.current = false;
     clearQueue();
-    idleSpin.current = true;
+    idleSpin.current = !simplified;
+    if (simplified) map.current?.fitBounds(WORLD_BOUNDS, { padding: 40, duration: 0 });
     setReplayInfo(null);
     updateUrl("live");
     selectedZoneRef.current = null;
@@ -981,7 +1080,7 @@ export function LivePage() {
     setFlyMode(next);
     if (next === "free") {
       idleSpin.current = false;
-    } else if (mapViewRef.current === "3d" && queue.current.length === 0 && !processing.current) {
+    } else if (!simplified && mapViewRef.current === "3d" && queue.current.length === 0 && !processing.current) {
       idleSpin.current = true;
     }
     updateUrl(modeRef.current);
@@ -1089,7 +1188,7 @@ export function LivePage() {
     return startReplayWithDates(replayFrom, replayTo);
   }
 
-  function showBlink(lng: number, lat: number, timestamp: number) {
+  function showBlink(lng: number, lat: number, timestamp: number, place?: string) {
     blinkLngLat.current = [lng, lat];
     if (blinkRef.current) {
       updateBlinkPosition();
@@ -1100,7 +1199,8 @@ export function LivePage() {
     }
     if (blinkLabelRef.current) {
       const d = new Date(timestamp * 1000);
-      blinkLabelRef.current.textContent = `${d.getDate().toString().padStart(2, "0")}.${(d.getMonth() + 1).toString().padStart(2, "0")}.${d.getFullYear()} ${d.toLocaleTimeString()}`;
+      const time = `${d.getDate().toString().padStart(2, "0")}.${(d.getMonth() + 1).toString().padStart(2, "0")}.${d.getFullYear()} ${d.toLocaleTimeString()}`;
+      blinkLabelRef.current.textContent = simplified && place ? `${place} · ${time}` : time;
       blinkLabelRef.current.style.display = "block";
       blinkLabelRef.current.classList.remove("label-float-up");
       void blinkLabelRef.current.offsetWidth;
@@ -1195,11 +1295,11 @@ export function LivePage() {
 
     const isZoneMode = selectedZoneRef.current !== null;
     const isPolyMode = drawingStateRef.current === "complete" && polyVerticesRef.current.length >= 3;
-    const is2D = mapViewRef.current === "2d";
+    const is2D = mapViewRef.current === "2d" && !simplified;
     const isFreeMove = flyModeRef.current === "free";
 
     if (isZoneMode || isPolyMode || is2D || isFreeMove) {
-      showBlink(lng, lat, event[2]);
+      showBlink(lng, lat, event[2], `${countryFlag(event[5] || "")} ${event[4] || ""}`.trim());
       addToTrail(event);
       setDisplayQueue((prev) =>
         prev.map((item) => item.id === eventId ? { ...item, exiting: true, active: false } : item),
@@ -1212,7 +1312,7 @@ export function LivePage() {
       const onArrival = () => {
         map.current?.off("moveend", onArrival);
         if (gen !== replayGen.current) return;
-        showBlink(lng, lat, event[2]);
+        showBlink(lng, lat, event[2], `${countryFlag(event[5] || "")} ${event[4] || ""}`.trim());
         addToTrail(event);
         setDisplayQueue((prev) =>
           prev.map((item) => item.id === eventId ? { ...item, exiting: true, active: false } : item),
@@ -1223,17 +1323,50 @@ export function LivePage() {
         }, DISPLAY_DURATION / speed.current);
       };
 
-      const center = map.current!.getCenter();
-      const dist = Math.hypot(lng - center.lng, lat - center.lat);
-      const duration = Math.min(8000, 2000 + dist * 60) / speed.current;
-      map.current!.once("moveend", onArrival);
-
-      if (dist < 15) {
-        map.current!.easeTo({ center: [lng, lat], zoom: 6, duration, essential: true });
-      } else {
-        map.current!.flyTo({ center: [lng, lat], zoom: 6, duration, curve: 1, essential: true });
-      }
+      flyToEvent(lng, lat, onArrival);
     }
+  }
+
+  // Camera hop to an event; onArrival fires on moveend
+  function flyToEvent(lng: number, lat: number, onArrival: () => void) {
+    const m = map.current!;
+    const center = m.getCenter();
+    const dist = Math.hypot(lng - center.lng, lat - center.lat);
+
+    if (simplified) {
+      showRoute(m, [center.lng, center.lat], [lng, lat]);
+      m.once("moveend", () => {
+        if (m.getLayer("simple-route")) m.setPaintProperty("simple-route", "line-opacity", 0);
+        onArrival();
+      });
+      const duration = Math.min(5000, 1500 + dist * 30) / speed.current;
+      if (dist < 10) {
+        m.easeTo({ center: [lng, lat], zoom: SIMPLE_FLY_ZOOM, duration, essential: true });
+      } else {
+        // Default curve: zooms out only as far as the hop needs. Don't force a peak with minZoom:
+        // a peak deeper than needed makes MapLibre's flight path overshoot sideways and swing back.
+        m.flyTo({ center: [lng, lat], zoom: SIMPLE_FLY_ZOOM, duration, essential: true });
+      }
+      return;
+    }
+
+    const duration = Math.min(8000, 2000 + dist * 60) / speed.current;
+    m.once("moveend", onArrival);
+    if (dist < 15) {
+      // Short hop: smooth pan, no zoom change
+      m.easeTo({ center: [lng, lat], zoom: 6, duration, essential: true });
+    } else {
+      // Long flight: gentle arc
+      m.flyTo({ center: [lng, lat], zoom: 6, duration, curve: 1, essential: true });
+    }
+  }
+
+  // Dashed flight path from where the camera is to where it goes; fades in, fades out on arrival
+  function showRoute(m: maplibregl.Map, from: LngLat, to: LngLat) {
+    const src = m.getSource("simple-route") as maplibregl.GeoJSONSource | undefined;
+    if (!src || !m.getLayer("simple-route")) return;
+    src.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [from, to] } });
+    m.setPaintProperty("simple-route", "line-opacity", 0.8);
   }
 
   // ── Scrubbing handlers ──
@@ -1263,7 +1396,9 @@ export function LivePage() {
 
     // In zone/poly/free mode, don't move the map — just update the blink marker
     if (!isRegion && !isFreeMove) {
-      if (mapViewRef.current === "2d") {
+      if (simplified) {
+        map.current.jumpTo({ center: [lng, lat], zoom: SIMPLE_FLY_ZOOM });
+      } else if (mapViewRef.current === "2d") {
         map.current.panTo([lng, lat]);
       } else {
         map.current.jumpTo({ center: [lng, lat], zoom: 6 });
@@ -1372,11 +1507,11 @@ export function LivePage() {
     if (map.current) {
       const isZoneMode = selectedZoneRef.current !== null;
       const isPolyMode = drawingStateRef.current === "complete" && polyVerticesRef.current.length >= 3;
-      const is2D = mapViewRef.current === "2d";
+      const is2D = mapViewRef.current === "2d" && !simplified;
       const isFreeMove = flyModeRef.current === "free";
       if (isZoneMode || isPolyMode || is2D || isFreeMove) {
         // No map navigation: blink immediately at event location
-        showBlink(lng, lat, event[2]);
+        showBlink(lng, lat, event[2], `${countryFlag(event[5] || "")} ${event[4] || ""}`.trim());
         addToTrail(event);
         setDisplayQueue((prev) =>
           prev.map((item) =>
@@ -1395,7 +1530,7 @@ export function LivePage() {
           map.current?.off("moveend", onArrival);
           if (gen !== replayGen.current) return; // stale: clearQueue was called, bail
 
-          showBlink(lng, lat, event[2]);
+          showBlink(lng, lat, event[2], `${countryFlag(event[5] || "")} ${event[4] || ""}`.trim());
           addToTrail(event);
 
           // Mark as exiting when blink starts
@@ -1415,41 +1550,26 @@ export function LivePage() {
           }, DISPLAY_DURATION / speed.current);
         };
 
-        // Adapt to distance: short = easeTo (no zoom arc), long = flyTo (gentle arc)
-        const center = map.current.getCenter();
-        const dist = Math.hypot(lng - center.lng, lat - center.lat);
-        const duration = Math.min(8000, 2000 + dist * 60) / speed.current;
-
-        map.current.once("moveend", onArrival);
-
-        if (dist < 15) {
-          // Short hop: smooth pan, no zoom change
-          map.current.easeTo({
-            center: [lng, lat],
-            zoom: 6,
-            duration,
-            essential: true,
-          });
-        } else {
-          // Long flight: gentle arc
-          map.current.flyTo({
-            center: [lng, lat],
-            zoom: 6,
-            duration,
-            curve: 1,
-            essential: true,
-          });
-        }
+        flyToEvent(lng, lat, onArrival);
       }
     }
   }
 
+  function setSimplified(on: boolean) {
+    updateSettings({ simplifiedView: on });
+    const url = new URL(window.location.href);
+    if (on) url.searchParams.set("simple", "1");
+    else url.searchParams.delete("simple");
+    // Let the settings update commit to localStorage before the page goes away
+    setTimeout(() => window.location.replace(url.toString()), 50);
+  }
+
   return (
-    <div className={`live-page${hideUI ? " hide-ui" : ""}${settings.liteMode ? " lite-mode" : ""}`} data-theme={mapTheme === "light" ? "light" : undefined}>
+    <div className={`live-page${hideUI ? " hide-ui" : ""}${liteMode ? " lite-mode" : ""}${simplified ? " simplified" : ""}`} data-theme={mapTheme === "light" ? "light" : undefined}>
       {hideUI && <HideUIButton hidden onToggle={(h) => updateSettings({ hideUI: h })} />}
       {showFps && <FpsCounter />}
       <div ref={mapContainer} className="live-map" />
-      <EventTrail map={map.current} events={trailEvents} avatars={avatarsEnabled} theme={settings.mapTheme} lite={settings.liteMode} />
+      {!simplified && <EventTrail map={map.current} events={trailEvents} avatars={avatarsEnabled} theme={settings.mapTheme} lite={liteMode} />}
       <div ref={blinkRef} className="live-blink-marker" style={{ display: "none" }} />
       <div ref={blinkLabelRef} className="live-blink-label" style={{ display: "none" }} />
 
@@ -1529,9 +1649,13 @@ export function LivePage() {
                     const next = mapTheme === "dark" ? "light" : "dark";
                     updateSettings({ mapTheme: next });
                     if (map.current) {
-                      map.current.setStyle(next === "dark" ? DARK_STYLE : LIGHT_STYLE);
+                      map.current.setStyle(
+                        next === "dark" ? DARK_STYLE : LIGHT_STYLE,
+                        simplified ? { transformStyle: capTileZoom } : undefined,
+                      );
                       map.current.once("style.load", () => {
-                        applyStylePostLoad(map.current!, next, liteModeRef.current);
+                        applyStylePostLoad(map.current!, next, liteModeRef.current, simplified);
+                        if (simplified) addSimpleLayers(map.current!, next, trailRef.current);
                       });
                     }
                   }}
@@ -1592,6 +1716,25 @@ export function LivePage() {
                   </label>
                 </div>
               )}
+              {/* Simplified view: static flat map for weak TV browsers. Init-time options, so it reloads. */}
+              <div className="settings-row">
+                <span className="settings-label">Simplified view</span>
+                <div className="live-mode-toggle">
+                  <button
+                    className={`mode-btn${simplified ? " active" : ""}`}
+                    onClick={simplified ? undefined : () => setSimplified(true)}
+                  >
+                    ON
+                  </button>
+                  <button
+                    className={`mode-btn${!simplified ? " active" : ""}`}
+                    onClick={simplified ? () => setSimplified(false) : undefined}
+                  >
+                    OFF
+                  </button>
+                </div>
+              </div>
+              {!simplified && (<>
               {/* View: 2D / 3D */}
               <div className="settings-row">
                 <span className="settings-label">View</span>
@@ -1646,6 +1789,7 @@ export function LivePage() {
                   </button>
                 </div>
               </div>
+              </>)}
               <div className="settings-divider" />
               {/* Avatars: on/off — hidden until "getavatars" secret typed */}
               {avatarsUnlocked && (
