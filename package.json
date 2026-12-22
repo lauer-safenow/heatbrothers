@@ -12,12 +12,13 @@
     "db:studio": "pnpm --filter @heatbrothers/db run db:studio",
     "sync": "pnpm --filter @heatbrothers/api run sync",
     "bootstrap": "pnpm install && pnpm db:generate && pnpm db:deploy && pnpm dev",
-    "prodbs": "pnpm install && pnpm db:generate && pnpm db:deploy && pnpm --filter @heatbrothers/web build && pnpm serve"
+    "prodbs": "pnpm install && pnpm db:generate && pnpm db:deploy && pnpm --filter @heatbrothers/web build && pnpm serve",
+    "typecheck": "tsc --noEmit -p apps/api && tsc --noEmit -p apps/web"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
   },
-"dependencies": {
+  "dependencies": {
     "html2canvas": "^1.4.1"
   }
 }
