@@ -5,7 +5,7 @@ import "./HomeLogo.css";
 export function HomeLogo() {
   const navigate = useNavigate();
   const [animating, setAnimating] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const schedule = useCallback(() => {
     const delay = (20 + Math.random() * 20) * 1000;
