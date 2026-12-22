@@ -8,3 +8,5 @@ onlyBuiltDependencies:
   - "prisma"
   - "better-sqlite3"
   - "esbuild"
+
+minimumReleaseAge: 10080
