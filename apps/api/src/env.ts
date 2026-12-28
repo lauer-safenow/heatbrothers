@@ -7,4 +7,4 @@ export const ROOT_DIR = path.resolve(
   "../../../",
 );
 
-dotenv.config({ path: path.join(ROOT_DIR, ".env") });
+dotenv.config({ path: path.join(ROOT_DIR, ".env"), quiet: true });
