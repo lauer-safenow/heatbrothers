@@ -43,7 +43,7 @@ Events are filtered to `env='prod'` and must have app-reported `properties.latit
 - **Cursor pagination:** Uses `MAX(timestamp) - 600s` per event type as cursor (10-min lookback for ingestion delay) — no OFFSET (times out at scale). Backed by the `idx_event_type_timestamp` index so the lookup doesn't block the event loop
 - **Bulk insert:** Raw better-sqlite3 `INSERT OR IGNORE` in transactions (Prisma's `createMany` has bugs with this adapter)
 - **Errors:** No retry. A 429 skips the run (fast cron then cools down for 2 cycles); other failures are logged and the next tick tries again
-- **Cron (node-cron 3.0.3), two tiers on one job queue:**
+- **Cron (node-cron 4), two tiers on one job queue:**
   - Fast: `DETAILED_ALARM_STARTED_PRIVATE_GROUP` every 60s (second 0)
   - Slow: the other 4 types every 5 minutes (second 30, with missed-tick recovery + dedup guard — see `CLAUDE.md` for the node-cron bugs this works around)
   - Daily drift audit at 04:00 Europe/Berlin; per-month count check that backfills gaps
