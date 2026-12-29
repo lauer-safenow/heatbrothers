@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit -p apps/api && tsc --noEmit -p apps/web"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "html2canvas": "^1.4.1"

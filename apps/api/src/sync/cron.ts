@@ -88,19 +88,17 @@ export function startCronSync() {
     enqueue("fast");
   });
 
-  // node-cron 3.0.3: */N in the minutes field is broken (collapses to 0 only).
-  // Use explicit list to bypass step-values-conversion.
+  // Explicit minutes list: node-cron 3 collapsed */N in the minutes field to 0.
   const slowMinutes = Array.from(
     { length: Math.floor(60 / SLOW_SYNC_INTERVAL_M) },
     (_, i) => i * SLOW_SYNC_INTERVAL_M,
   ).join(",");
-  // node-cron 3.0.3 only matches the current second on each tick. If the event
-  // loop is blocked across the scheduled second, the tick lands a second late
-  // and the run is silently dropped. Two mitigations:
+  // If the event loop is blocked across the scheduled second, node-cron 4 drops
+  // any run that is more than 1s late. Two mitigations:
   //   - second 30, so slow never shares a tick with fast (second 0)
-  //   - recoverMissedExecutions replays skipped seconds; it also re-fires the
-  //     same second on the next tick (lastExecution is truncated to whole
-  //     seconds), so drop any trigger within 60s of the last one.
+  //   - missedExecutionTolerance still runs a late slot, up to the next one; a
+  //     late run can land right before that one, so drop any trigger within 60s
+  //     of the last.
   let lastSlowAt = 0;
   cron.schedule(
     `30 ${slowMinutes} * * * *`,
@@ -109,7 +107,7 @@ export function startCronSync() {
       lastSlowAt = Date.now();
       enqueue("slow");
     },
-    { recoverMissedExecutions: true },
+    { missedExecutionTolerance: SLOW_SYNC_INTERVAL_M * 60_000 },
   );
 
   // Daily drift audit at 04:00 Europe/Berlin. Catches per-month gaps that the
