@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import maplibregl, { type StyleSpecification, type SourceSpecification } from "maplibre-gl";
+import * as maplibregl from "../utils/maplibre";
+import type { StyleSpecification, SourceSpecification } from "../utils/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MapboxOverlay } from "@deck.gl/mapbox";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { PolygonLayer, PathLayer, ScatterplotLayer, type Layer } from "deck.gl";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -291,7 +292,7 @@ export function LivePage() {
   const navigate = useNavigate();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
-  const overlay = useRef<MapboxOverlay | null>(null);
+  const overlay = useRef<MapLibreOverlay | null>(null);
   const queue = useRef<EventTuple[]>([]);
   const processing = useRef(false);
   const replayGen = useRef(0); // incremented on clearQueue; stale timeout callbacks check this and bail
@@ -944,7 +945,7 @@ export function LivePage() {
 
     if (!overlay.current) {
       if (layers.length === 0) return;
-      overlay.current = new MapboxOverlay({ layers: [] });
+      overlay.current = new MapLibreOverlay({ layers: [] });
       map.current.addControl(overlay.current);
     }
     overlay.current.setProps({ layers });

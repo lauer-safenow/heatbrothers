@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "../utils/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { MapboxOverlay } from "@deck.gl/mapbox";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { LineLayer, PolygonLayer, ScatterplotLayer, TextLayer } from "deck.gl";
 import { ZONE_EVENT_TYPE } from "@heatbrothers/shared";
 import "./HotRightNowPage.css";
@@ -93,7 +93,7 @@ export function HotRightNowPage() {
   const navigate = useNavigate();
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const overlayRef = useRef<MapboxOverlay | null>(null);
+  const overlayRef = useRef<MapLibreOverlay | null>(null);
 
   const [data, setData] = useState<HotspotResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -227,7 +227,7 @@ export function HotRightNowPage() {
       attributionControl: false,
     });
 
-    const overlay = new MapboxOverlay({ layers: [] });
+    const overlay = new MapLibreOverlay({ layers: [] });
     map.addControl(overlay as unknown as maplibregl.IControl);
     map.addControl(new maplibregl.NavigationControl(), "top-right");
 
