@@ -67,18 +67,18 @@ importers:
 
   apps/web:
     dependencies:
-      '@deck.gl/mapbox':
+      '@deck.gl/maplibre':
         specifier: ^9.4.3
-        version: 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(@math.gl/web-mercator@4.1.1)
+        version: 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(maplibre-gl@6.23.1(@types/react@19.3.4)(react@19.3.1))
       '@heatbrothers/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       deck.gl:
         specifier: ^9.4.3
-        version: 9.4.3(@arcgis/core@4.34.8)(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgl@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@math.gl/web-mercator@4.1.1)(maplibre-gl@5.24.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 9.4.3(@arcgis/core@4.34.8)(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgl@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@math.gl/web-mercator@4.1.1)(maplibre-gl@6.23.1(@types/react@19.3.4)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       maplibre-gl:
-        specifier: ^5.24.2
-        version: 5.24.2
+        specifier: ^6.23.1
+        version: 6.23.1(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -675,9 +675,9 @@ packages:
       '@luma.gl/core': ~9.4.0
       '@luma.gl/shadertools': ~9.4.0
 
-  '@mapbox/jsonlint-lines-primitives@2.0.2':
-    resolution: {integrity: sha512-rY0o9A5ECsTQRVhv7tL/OyDpGAoUB4tTvLiW1DSzQGq4bvTPhNw1VpSNjDJc5GFZ2XuyOtSWSVN05qOtcD71qQ==}
-    engines: {node: '>= 0.6'}
+  '@mapbox/jsonlint-lines-primitives@2.0.3':
+    resolution: {integrity: sha512-0SElaV0uMxEnxzBhhX9WTuPyUeMsAN/SS0i16tjuba4/mio63MG9khjC1a0JAiPGXAwvwm4UfHJURCN7nyudQg==}
+    engines: {node: '>= 22'}
 
   '@mapbox/martini@0.2.0':
     resolution: {integrity: sha512-7hFhtkb0KTLEls+TRw/rWayq5EeHtTaErgm/NskVoXmtgAQu/9D299aeyj6mzAR/6XUnYRp2lU+4IcrYRFjVsQ==}
@@ -691,34 +691,30 @@ packages:
   '@mapbox/tiny-sdf@2.2.0':
     resolution: {integrity: sha512-LVL4wgI9YAum5V+LNVQO6QgFBPw7/MIIY4XJPNsPDMrjEwcE+JfKk1LuIl8GnF197ejVdC9QdPaxrx5gfgdGXg==}
 
-  '@mapbox/unitbezier@0.0.1':
-    resolution: {integrity: sha512-nMkuDXFv60aBr9soUG5q+GvZYL+2KZHVvsqFCzqnkGEf46U2fvmytHaEVc1/YZbiLn8X+eR3QzX1+dwDO1lxlw==}
+  '@mapbox/tiny-sdf@2.3.0':
+    resolution: {integrity: sha512-gBvcNDBBB66bgQYvnaJ6Jk+VCaMmVq5+IZR2kWPisT88Z8s0kBQt6hfVi8QgRW8Vpg0UWZzBA4ZSyzHHC+VeRA==}
+
+  '@mapbox/unitbezier@1.0.0':
+    resolution: {integrity: sha512-fqd515fjBmANKGGsQ286E2Wvj/XvDFpGzwJxq4CI6jMQue6Oy04uCKp+JWKF00xRTmk6cEu1jPJ9p3xqH8YWqQ==}
 
   '@mapbox/vector-tile@1.3.1':
     resolution: {integrity: sha512-MCEddb8u44/xfQ3oD+Srl/tNcQoqTw3goGk2oLsrFxOTc3dUp+kAnby3PvAeeBYSMSjSPD1nd1AJA6W49WnoUw==}
 
-  '@mapbox/vector-tile@2.0.5':
-    resolution: {integrity: sha512-pXj8m7KTsqZt+1jsE0xIpGvqTSbblfkuEJL/NJmNePMtEwxO8V3XMDo9WMSfDeqHvCtBI9Lmt4mGcGR10zecmw==}
+  '@mapbox/vector-tile@3.0.0':
+    resolution: {integrity: sha512-Qf10S1uIHMk20ri/IVBnpS+esUEkVaR5Hftmz88jTInrpmWgPGJfPe3LVjjlE77trLx8tH6qjTG7uWH9hIq/0Q==}
 
-  '@mapbox/whoots-js@3.1.0':
-    resolution: {integrity: sha512-Es6WcD0nO5l+2BOQS4uLfNPYQaNDfbot3X1XUoloz+x0mPDS3eeORZJl06HXjwBG1fOGwCRnzK88LMdxKRrd6Q==}
-    engines: {node: '>=6.0.0'}
+  '@maplibre/geojson-vt@7.1.1':
+    resolution: {integrity: sha512-o6uB4Sa/6FcY6xH07Y5zY7mHfDlnR+EDxB1jtAoyu+M/pPhdxTfBG87TsMakF+yO99cOy7SZJcSKqk/K+Qhr4g==}
 
-  '@maplibre/geojson-vt@5.0.4':
-    resolution: {integrity: sha512-KGg9sma45S+stfH9vPCJk1J0lSDLWZgCT9Y8u8qWZJyjFlP8MNP1WGTxIMYJZjDvVT3PDn05kN1C95Sut1HpgQ==}
-
-  '@maplibre/geojson-vt@6.1.0':
-    resolution: {integrity: sha512-2eIY4gZxeKIVOZVNkAMb+5NgXhgsMQpOveTQAvnp53LYqHGJZDidk7Ew0Tged9PThidpbS+NFTh0g4zivhPDzQ==}
-
-  '@maplibre/maplibre-gl-style-spec@24.8.5':
-    resolution: {integrity: sha512-EzEJmMt6thioRH7GI9LWS7ahXTcAhAPGWCe6oTP2Ps4YnsXOOAfeqx854lZaiDnwURfHmcCKV1mr6oo0i23x6w==}
+  '@maplibre/maplibre-gl-style-spec@27.7.0':
+    resolution: {integrity: sha512-RzPpbOPGxU1pycKYMDxnw+zY1SwqMi7Se2eJ07zxjE/xBg4xPktxdva3NdFBBqQVWE/RiMq2e2R/Avi8MbpDWg==}
     hasBin: true
 
-  '@maplibre/mlt@1.1.11':
-    resolution: {integrity: sha512-dKvjKdITw9d0y3ndGkSqLUEpWCizMtdq8NB06cHohH/JZ2sJoM7dClR9wzJLUWykjbw9RXDFmhjjNBnNW27mzw==}
+  '@maplibre/mlt@1.6.1':
+    resolution: {integrity: sha512-694WeDCy2pqlrbgY6wjNLz+IUzkgOUi/2xfDhoXWXTMciiSPBS+Q7g/KNZpNwg1pJlJe12dMQ9IWMHiPugRb8g==}
 
-  '@maplibre/vt-pbf@4.3.0':
-    resolution: {integrity: sha512-jIvp8F5hQCcreqOOpEt42TJMUlsrEcpf/kI1T2v85YrQRV6PPXUcEXUg5karKtH6oh47XJZ4kHu56pUkOuqA7w==}
+  '@maplibre/vt-pbf@4.3.5':
+    resolution: {integrity: sha512-2loiHy9DHRxNihvx59J1S8xl2xf75DztBQjkrWeBiO7sv7yP0i8CrPH9zN/x594APWnQMxWe7dnmJaG8MeeXvA==}
 
   '@math.gl/core@4.1.1':
     resolution: {integrity: sha512-8n6D+qHxydIfwS9+4d6vib70KfzjBjbh5XtkCu/NTF1s4tAoMz+WNNbExpcLhT56NzQbvqvKb54ud3w2+oQ+mA==}
@@ -1248,9 +1244,6 @@ packages:
   '@types/sortablejs@1.15.9':
     resolution: {integrity: sha512-7HP+rZGE2p886PKV9c9OJzLBI6BBJu1O7lJGYnPyG3fS4/duUCcngkNCjsLwIMV+WMqANe3tt4irrXHSIe68OQ==}
 
-  '@types/supercluster@7.1.3':
-    resolution: {integrity: sha512-Z0pOY34GDFl3Q6hUFYf3HkTwKEE02e7QgtJppBt+beEAxnyOpJua+voGFvxINBHa06GwLFFym7gRPY2SiKIfIA==}
-
   '@types/svg-arc-to-cubic-bezier@3.2.3':
     resolution: {integrity: sha512-UNOnbTtl0nVTm8hwKaz5R5VZRvSulFMGojO5+Q7yucKxBoCaTtS4ibSQVRHo5VW5AaRo145U8p1Vfg5KrYe9Bg==}
 
@@ -1535,6 +1528,9 @@ packages:
   better-sqlite3@12.11.1:
     resolution: {integrity: sha512-dq9AtApgg5PGFtBzPFSBl3HZQjHok5gaQCM6zh2Yk0aSmDCs1CbnVI8/HgASQkNKsWFpseIO9beg5xxpYhbIfA==}
     engines: {node: 20.x || 22.x || 23.x || 24.x || 25.x || 26.x}
+
+  bidi-js@1.1.0:
+    resolution: {integrity: sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==}
 
   bindings@1.5.0:
     resolution: {integrity: sha512-p2q/t/mhvuOj/UeLlV6566GD/guowlr0hHxClI0W9m7MWYkL1F0hLo+0Aexs9HSPCtR1SXQ0TD3MMKrXZajbiQ==}
@@ -2047,8 +2043,8 @@ packages:
   earcut@2.2.4:
     resolution: {integrity: sha512-/pjZsA1b4RPHbeWZQn66SWS8nZZWLQQ23oE3Eam7aroEFGEvwKAsJfZ9ytiEMycfzXWpca4FA9QIOehf7PocBQ==}
 
-  earcut@3.0.2:
-    resolution: {integrity: sha512-X7hshQbLyMJ/3RPhyObLARM2sNxxmRALLKx1+NVFFnQ9gKzmCrxm9+uLIAdBcvc8FNLpctqlQ2V6AE92Ol9UDQ==}
+  earcut@3.3.0:
+    resolution: {integrity: sha512-hgZvDTH+v/vKMPC83r0x7UiIl/FJeX0+OG16INfInE9Ch7oytO5wrYq3oVwPLZ2+4Cwnjo3DbAdFVYWW3VKBaQ==}
 
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
@@ -2496,8 +2492,8 @@ packages:
   lz4js@0.2.0:
     resolution: {integrity: sha512-gY2Ia9Lm7Ep8qMiuGRhvUq0Q7qUereeldZPP1PMEJxPtEWHJLqw9pgX68oHajBH0nzJK4MaZEA/YNV3jT8u8Bg==}
 
-  maplibre-gl@5.24.2:
-    resolution: {integrity: sha512-DDk/s+91kHQ7FTz967meLpVdb1+H0g8Sn6izPaT7Mlm2LUcOk+VqcMjiTxoMuWsnvTnrkcIEgDSx7hIVAcqWWQ==}
+  maplibre-gl@6.23.1:
+    resolution: {integrity: sha512-9vAWeyIugeEHxp64//YDmnQmM7jEBzpxrw6iZVqwYrDo8BSz1/9H5Dy3OzlaizwDVaZEXP5pf3BvNHZOlkMm9Q==}
     engines: {node: '>=16.14.0', npm: '>=8.1.0'}
 
   marked@16.3.0:
@@ -2660,8 +2656,8 @@ packages:
     resolution: {integrity: sha512-XDF38WCH3z5OV/OVa8GKUNtLAyneuzbCisx7QUCF8Q6Nutx0WnJrQe5O+kOtBlLfRNUws98Y58Lblp+NJG5T4Q==}
     hasBin: true
 
-  pbf@4.0.2:
-    resolution: {integrity: sha512-J0ajxARhZfpUEebxYs1vhMGMuLSXtBe1e+fFPDrf2uA2hgo+UshKfNUWOz92HJNz6/NFEXseQPddnHkTreWRqg==}
+  pbf@5.2.1:
+    resolution: {integrity: sha512-5s6y6g3akGMF98eemb+3QZAWTCUHyox40TJOwcY4M1w40RvoXrfbRUVmY02RlRiEPyE6KVaM0xxfF4+4vjSJTQ==}
     hasBin: true
 
   pdfmake@0.2.23:
@@ -2979,9 +2975,6 @@ packages:
   strnum@2.5.1:
     resolution: {integrity: sha512-UM4nTLWzQiDBseVxUGxN0wJzIk0UU89Qi7pKXz9qISo+lhviJikTuikBsK/oFRlpvYHvSdz0TVoLyQ+sEpYwxA==}
 
-  supercluster@8.0.1:
-    resolution: {integrity: sha512-IiOea5kJ9iqzD2t7QJq/cREyLHTtSmUT6gQsweojg9WH2sYJqZK9SswTu6jrscO6D1G5v5vYZ9ru/eq85lXeZQ==}
-
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
     engines: {node: '>=8'}
@@ -3174,6 +3167,24 @@ packages:
 
   zstd-codec@0.1.5:
     resolution: {integrity: sha512-v3fyjpK8S/dpY/X5WxqTK3IoCnp/ZOLxn144GZVlNUjtwAchzrVo03h+oMATFhCIiJ5KTr4V3vDQQYz4RU684g==}
+
+  zustand@5.1.1:
+    resolution: {integrity: sha512-gFaQOZA92bF7cdh3zdiL66Xu3tXPqiSTzCmQBUYqGwwOaEUX+khKyJfY4mSauIOuZ2fJ7f02roWTGBFwa5a0cg==}
+    engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      immer: '>=9.0.6'
+      react: '>=18.0.0'
+      use-sync-external-store: '>=1.2.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      immer:
+        optional: true
+      react:
+        optional: true
+      use-sync-external-store:
+        optional: true
 
 snapshots:
 
@@ -3395,11 +3406,11 @@ snapshots:
       '@luma.gl/core': 9.4.3
       '@math.gl/web-mercator': 4.1.1
 
-  '@deck.gl/maplibre@9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(maplibre-gl@5.24.2)':
+  '@deck.gl/maplibre@9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(maplibre-gl@6.23.1(@types/react@19.3.4)(react@19.3.1))':
     dependencies:
       '@deck.gl/core': 9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))
       '@luma.gl/core': 9.4.3
-      maplibre-gl: 5.24.2
+      maplibre-gl: 6.23.1(@types/react@19.3.4)(react@19.3.1)
 
   '@deck.gl/mesh-layers@9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))':
     dependencies:
@@ -3984,7 +3995,7 @@ snapshots:
       '@probe.gl/env': 4.1.2
       '@webgpu/types': 0.1.74
 
-  '@mapbox/jsonlint-lines-primitives@2.0.2': {}
+  '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 
   '@mapbox/martini@0.2.0': {}
 
@@ -3994,48 +4005,43 @@ snapshots:
 
   '@mapbox/tiny-sdf@2.2.0': {}
 
-  '@mapbox/unitbezier@0.0.1': {}
+  '@mapbox/tiny-sdf@2.3.0': {}
+
+  '@mapbox/unitbezier@1.0.0': {}
 
   '@mapbox/vector-tile@1.3.1':
     dependencies:
       '@mapbox/point-geometry': 0.1.0
 
-  '@mapbox/vector-tile@2.0.5':
+  '@mapbox/vector-tile@3.0.0':
     dependencies:
       '@mapbox/point-geometry': 1.1.0
       '@types/geojson': 7946.0.16
-      pbf: 4.0.2
+      pbf: 5.2.1
 
-  '@mapbox/whoots-js@3.1.0': {}
-
-  '@maplibre/geojson-vt@5.0.4': {}
-
-  '@maplibre/geojson-vt@6.1.0':
+  '@maplibre/geojson-vt@7.1.1':
     dependencies:
+      '@mapbox/point-geometry': 1.1.0
       kdbush: 4.1.0
 
-  '@maplibre/maplibre-gl-style-spec@24.8.5':
+  '@maplibre/maplibre-gl-style-spec@27.7.0':
     dependencies:
-      '@mapbox/jsonlint-lines-primitives': 2.0.2
-      '@mapbox/unitbezier': 0.0.1
+      '@mapbox/jsonlint-lines-primitives': 2.0.3
+      '@mapbox/unitbezier': 1.0.0
       json-stringify-pretty-compact: 4.0.0
       minimist: 1.2.8
       quickselect: 3.0.0
       tinyqueue: 3.0.0
 
-  '@maplibre/mlt@1.1.11':
+  '@maplibre/mlt@1.6.1':
     dependencies:
       '@mapbox/point-geometry': 1.1.0
 
-  '@maplibre/vt-pbf@4.3.0':
+  '@maplibre/vt-pbf@4.3.5':
     dependencies:
       '@mapbox/point-geometry': 1.1.0
-      '@mapbox/vector-tile': 2.0.5
-      '@maplibre/geojson-vt': 5.0.4
       '@types/geojson': 7946.0.16
-      '@types/supercluster': 7.1.3
-      pbf: 4.0.2
-      supercluster: 8.0.1
+      pbf: 5.2.1
 
   '@math.gl/core@4.1.1':
     dependencies:
@@ -4573,10 +4579,6 @@ snapshots:
 
   '@types/sortablejs@1.15.9': {}
 
-  '@types/supercluster@7.1.3':
-    dependencies:
-      '@types/geojson': 7946.0.16
-
   '@types/svg-arc-to-cubic-bezier@3.2.3': {}
 
   '@types/trusted-types@2.0.7': {}
@@ -4894,6 +4896,10 @@ snapshots:
     dependencies:
       bindings: 1.5.0
       prebuild-install: 7.1.3
+
+  bidi-js@1.1.0:
+    dependencies:
+      require-from-string: 2.0.2
 
   bindings@1.5.0:
     dependencies:
@@ -5340,7 +5346,7 @@ snapshots:
     dependencies:
       ms: 2.1.3
 
-  deck.gl@9.4.3(@arcgis/core@4.34.8)(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgl@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@math.gl/web-mercator@4.1.1)(maplibre-gl@5.24.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  deck.gl@9.4.3(@arcgis/core@4.34.8)(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgl@9.4.2(@luma.gl/core@9.4.3))(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@math.gl/web-mercator@4.1.1)(maplibre-gl@6.23.1(@types/react@19.3.4)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@deck.gl/aggregation-layers': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@deck.gl/layers@9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))
       '@deck.gl/arcgis': 9.4.3(@arcgis/core@4.34.8)(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/webgl@9.4.2(@luma.gl/core@9.4.3))
@@ -5352,7 +5358,7 @@ snapshots:
       '@deck.gl/json': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))
       '@deck.gl/layers': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))
       '@deck.gl/mapbox': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(@math.gl/web-mercator@4.1.1)
-      '@deck.gl/maplibre': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(maplibre-gl@5.24.2)
+      '@deck.gl/maplibre': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)(maplibre-gl@6.23.1(@types/react@19.3.4)(react@19.3.1))
       '@deck.gl/mesh-layers': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/gltf@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))
       '@deck.gl/react': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@deck.gl/widgets@9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@deck.gl/widgets': 9.4.3(@deck.gl/core@9.4.3(@luma.gl/webgpu@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))))(@luma.gl/core@9.4.3)
@@ -5361,7 +5367,7 @@ snapshots:
       '@luma.gl/engine': 9.4.3(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))
     optionalDependencies:
       '@arcgis/core': 4.34.8
-      maplibre-gl: 5.24.2
+      maplibre-gl: 6.23.1(@types/react@19.3.4)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -5436,7 +5442,7 @@ snapshots:
 
   earcut@2.2.4: {}
 
-  earcut@3.0.2: {}
+  earcut@3.3.0: {}
 
   ee-first@1.1.1: {}
 
@@ -5865,27 +5871,31 @@ snapshots:
   lz4js@0.2.0:
     optional: true
 
-  maplibre-gl@5.24.2:
+  maplibre-gl@6.23.1(@types/react@19.3.4)(react@19.3.1):
     dependencies:
-      '@mapbox/jsonlint-lines-primitives': 2.0.2
       '@mapbox/point-geometry': 1.1.0
-      '@mapbox/tiny-sdf': 2.2.0
-      '@mapbox/unitbezier': 0.0.1
-      '@mapbox/vector-tile': 2.0.5
-      '@mapbox/whoots-js': 3.1.0
-      '@maplibre/geojson-vt': 6.1.0
-      '@maplibre/maplibre-gl-style-spec': 24.8.5
-      '@maplibre/mlt': 1.1.11
-      '@maplibre/vt-pbf': 4.3.0
+      '@mapbox/tiny-sdf': 2.3.0
+      '@mapbox/unitbezier': 1.0.0
+      '@mapbox/vector-tile': 3.0.0
+      '@maplibre/geojson-vt': 7.1.1
+      '@maplibre/maplibre-gl-style-spec': 27.7.0
+      '@maplibre/mlt': 1.6.1
+      '@maplibre/vt-pbf': 4.3.5
       '@types/geojson': 7946.0.16
-      earcut: 3.0.2
+      bidi-js: 1.1.0
+      earcut: 3.3.0
       gl-matrix: 3.4.4
       kdbush: 4.1.0
       murmurhash-js: 1.0.0
-      pbf: 4.0.2
+      pbf: 5.2.1
       potpack: 2.1.0
-      quickselect: 3.0.0
       tinyqueue: 3.0.0
+      zustand: 5.1.1(@types/react@19.3.4)(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+      - immer
+      - react
+      - use-sync-external-store
 
   marked@16.3.0: {}
 
@@ -6016,9 +6026,9 @@ snapshots:
       ieee754: 1.2.1
       resolve-protobuf-schema: 2.1.0
 
-  pbf@4.0.2:
+  pbf@5.2.1:
     dependencies:
-      resolve-protobuf-schema: 2.1.0
+      protocol-buffers-schema: 3.6.1
 
   pdfmake@0.2.23:
     dependencies:
@@ -6402,10 +6412,6 @@ snapshots:
     dependencies:
       anynum: 1.0.1
 
-  supercluster@8.0.1:
-    dependencies:
-      kdbush: 4.1.0
-
   supports-color@7.2.0:
     dependencies:
       has-flag: 4.0.0
@@ -6579,3 +6585,8 @@ snapshots:
 
   zstd-codec@0.1.5:
     optional: true
+
+  zustand@5.1.1(@types/react@19.3.4)(react@19.3.1):
+    optionalDependencies:
+      '@types/react': 19.3.4
+      react: 19.3.1

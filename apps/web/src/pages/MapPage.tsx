@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "../utils/maplibre";
 import "maplibre-gl/dist/maplibre-gl.css";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "../datepicker-dark.css";
-import { MapboxOverlay } from "@deck.gl/mapbox";
+import { MapLibreOverlay } from "@deck.gl/maplibre";
 import { HeatmapLayer, PolygonLayer, PathLayer, ScatterplotLayer, TextLayer, type Layer } from "deck.gl";
 import { pointInPolygon, multiPolygonContains, geojsonToParts, largestPart, bboxParts } from "../utils/pointInPolygon";
 import { areaBorderUrl, parseAreaRef, formatAreaRef, splitAreaRefs, searchRegions, regionCountryNames, REGIONS, type AreaKind } from "@heatbrothers/shared";
@@ -359,10 +359,10 @@ export function MapPage() {
   const currentUser = useCurrentUser();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
-  const overlay = useRef<MapboxOverlay | null>(null);
+  const overlay = useRef<MapLibreOverlay | null>(null);
   // heat/dots live in their own interleaved overlay so they can sit beneath the
   // basemap's borders and place names; everything else stays on top in `overlay`
-  const heatOverlay = useRef<MapboxOverlay | null>(null);
+  const heatOverlay = useRef<MapLibreOverlay | null>(null);
   // basemap layer the heat is inserted before (borders + labels stay above it)
   const [heatBeforeId, setHeatBeforeId] = useState<string | undefined>(undefined);
 
@@ -1085,9 +1085,9 @@ export function MapPage() {
     map.current.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
     map.current.addControl(new maplibregl.NavigationControl(), "bottom-right");
 
-    heatOverlay.current = new MapboxOverlay({ interleaved: true, layers: [] });
+    heatOverlay.current = new MapLibreOverlay({ interleaved: true, layers: [] });
     map.current.addControl(heatOverlay.current);
-    overlay.current = new MapboxOverlay({ layers: [] });
+    overlay.current = new MapLibreOverlay({ layers: [] });
     map.current.addControl(overlay.current);
 
     // Hide non-essential symbol layers, keep country + city/town labels
