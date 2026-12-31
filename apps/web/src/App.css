@@ -16,6 +16,11 @@ body {
   justify-content: center;
 }
 
+/* Start screen only: App.css is loaded globally, so scope pink to the splash */
+body:has(.splash) {
+  background: #ffc0cb;
+}
+
 #root {
   display: flex;
   align-items: center;
